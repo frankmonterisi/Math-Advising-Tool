@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTC Math Advising Tool - Fall 2026</title>
+    <style>
+        /* WCAG 2.1 AA Compliant Color Contrast */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background: #f0f4f8; color: #1a202c; }
+        .container { max-width: 1100px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .step { display: none; margin-top: 20px; border-top: 2px solid #e2e8f0; padding-top: 20px; }
+        .active { display: block; }
+        
+        /* High-visibility focus for keyboard navigation */
+        select:focus, button:focus { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+        
+        select, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 2px solid #718096; font-size: 16px; }
+        button { background: #2c5282; color: white; border: none; font-weight: bold; cursor: pointer; }
+        
+        .math-btn { background: #f7fafc; color: #2c5282; border: 2px solid #2c5282; width: auto; min-width: 140px; margin: 5px; }
+        .math-btn:hover { background: #ebf8ff; }
+        
+        .result-box { margin-top: 25px; padding: 20px; border-radius: 8px; line-height: 1.6; display: none; }
+        .tier1 { background: #f0fff4; border-left: 6px solid #276749; color: #22543d; }
+        .tier23 { background: #fffaf0; border-left: 6px solid #9c4221; color: #5f370e; }
+        
+        .note { background: #ebf8ff; padding: 15px; border-radius: 6px; border-left: 5px solid #2b6cb0; margin-bottom: 20px; color: #1a365d; font-weight: bold; }
+        h1 { color: #1a365d; margin-bottom: 5px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<main class="container" role="main">
+    <h1 id="main-heading">TTC Math Advising Tool</h1>
+    <p>Official Fall 2026 Guide for Program Placement and Co-requisite Registration.</p>
+    
+    <section id="step1" class="step active" aria-labelledby="step1-label">
+        <label id="step1-label" for="divisionSelect">1. Select Academic Division</label>
+        <select id="divisionSelect" onchange="loadDegrees()">
+            <option value="">-- Choose a Division --</option>
+            <option value="1">1: Business Technology</option>
+            <option value="2">2: Culinary Arts</option>
+            <option value="3">3: Engineering & Construction</option>
+            <option value="4">4: Film, Media, & Visual Arts</option>
+            <option value="5">5: Health Sciences</option>
+            <option value="6">6: Humanities & Social Sciences</option>
+            <option value="7">7: Law Related Studies</option>
+            <option value="8">8: Manufacturing & Maintenance</option>
+            <option value="9">9: Nursing</option>
+            <option value="10">10: Science & Math</option>
+        </select>
+    </section>
+
+    <section id="step2" class="step" aria-labelledby="step2-label">
+        <label id="step2-label" for="degreeSelect">2. Select Specific Program</label>
+        <select id="degreeSelect" onchange="showMathOptions()">
+            <option value="">-- Choose Program --</option>
+        </select>
+    </section>
+
+    <section id="step3" class="step" aria-live="polite">
+        <h2 id="math-header" style="font-size: 1.2em;">3. Registration Information</h2>
+        <div id="prereqNote" class="note" style="display:none;" role="note"></div>
+        <div id="mathChoiceArea"></div>
+    </section>
+
+    <div id="result" class="result-box" role="region" aria-live="assertive" aria-label="Advising Result"></div>
+    
+    <button id="resetBtn" style="display:none; background:#4a5568; margin-top:30px;" onclick="location.reload()">Reset Tool</button>
+</main>
+
+<script>
+const anyGenEdList = ["AST 101", "BIO 101", "BIO 112", "BIO 210", "MAT 103", "MAT 123", "MAT 155", "MAT 120", "MAT 170", "MAT 110", "MAT 115"];
+
+const db = {
+    "1": {
+        req: [
+            { name: "Accounting (AAS.ACCO)", math: ["MAT 120"] },
+            { name: "Bus Admin - Marketing (AAS.BUSIA.MKTG)", math: ["MAT 155", "MAT 120"] },
+            { name: "Bus Admin - Office Admin (AAS.BUSIA.OT)", math: ["MAT 155", "MAT 120"] },
+            { name: "Bus Admin - Small Bus (AAS.BUSIA.SMBE)", math: ["MAT 155", "MAT 120"] },
+            { name: "Computer Tech - Programming (AAS.COMPT.PROG)", math: ["MAT 155", "MAT 120", "MAT 110"] },
+            { name: "Computer Tech - Info Systems (AAS.COMPT.INFSY)", math: ["MAT 155", "MAT 120", "MAT 110"] },
+            { name: "Cybersecurity (AAS.CYBER)", math: ["MAT 155", "MAT 120", "MAT 110"] },
+            { name: "Gen Tech - Cosmetology (AAS.GENET.COS)", math: ["ANY"] },
+            { name: "Management - Fire Service (AAS.MANA.FIRE)", math: ["MAT 155", "MAT 120"] },
+            { name: "Management - Human Resources (AAS.MANA.HR)", math: ["MAT 155", "MAT 120"] },
+            { name: "Management - Leadership (AAS.MANA.LEAD)", math: ["MAT 155", "MAT 120"] },
+            { name: "Management - Supply Chain (AAS.MANA.SCM)", math: ["MAT 155", "MAT 120"] },
+            { name: "Network Systems Mgmt (AAS.NETWSM)", math: ["MAT 155", "MAT 120", "MAT 110"] },
+            { name: "Bus App Solutions Spec (CAS.BUSIASS)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "Math required for CPT 172/174." },
+            { name: "Database Administrator (CAS.DATAA)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "Math required for CPT 114." },
+            { name: "Digital Marketing (CAS.DIGIMC)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "Math required for CPT 174." },
+            { name: "Internet Programming (CAS.INTEP)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "Math required for CPT 114/162." },
+            { name: "Medical Office Specialist (CAS.MEDIOS)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "Math required for CPT 174." },
+            { name: "Microcomputer Programming (CAS.MICRP)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "Math required for CPT 114." }
+        ],
+        none: [
+            { name: "Bookkeeping (CAS.BOOK)", math: ["NONE"] }, { name: "Cisco CCNA (CAS.CISCCNA)", math: ["NONE"] },
+            { name: "CompTIA Specialist (CAS.COMPSS)", math: ["NONE"] }, { name: "Cosmetology (CAS.COSM)", math: ["NONE"] },
+            { name: "Cybersecurity (CAS.CYBE)", math: ["NONE"] }, { name: "Esthetics (CAS.ESTH)", math: ["NONE"] },
+            { name: "International Business (CAS.INTEB)", math: ["NONE"] }, { name: "Leadership Dev (CAS.LEADD)", math: ["NONE"] },
+            { name: "Linux Systems Admin (CAS.LINUSA)", math: ["NONE"] }, { name: "Nail Technology (CAS.NAILT)", math: ["NONE"] },
+            { name: "Network Security (CAS.NETWS)", math: ["NONE"] }, { name: "Professional Accountancy (CAS.PROFA)", math: ["NONE"] },
+            { name: "Small Business Entrepreneur (CAS.SMALBE)", math: ["NONE"] }, { name: "Tax Preparer (CAS.TAXP)", math: ["NONE"] },
+            { name: "Virtualization & Cloud (CAS.VIRTCC)", math: ["NONE"] }
+        ]
+    },
+    "2": {
+        req: [
+            { name: "Baking and Pastry Arts (AAS.BAKIPA)", math: ["ANY"], note: "CUL 171 requires MAT 155 first." },
+            { name: "Culinary Arts Technology (AAS.CULIAT)", math: ["ANY"], note: "CUL 171 requires MAT 155 first." },
+            { name: "Gen Tech - Marine Stewardship (AAS.GENET.MASTEW)", math: ["ANY"], note: "CUL 171 requires MAT 155 first." },
+            { name: "Hospitality and Tourism Management (AAS.HOSPTM)", math: ["MAT 103", "MAT 155", "MAT 120", "MAT 110"] },
+            { name: "Food & Beverage Operations (CAS.FOODBO)", math: ["MAT 103", "MAT 155", "MAT 120", "MAT 110"], note: "HOS 160 requires MAT." },
+            { name: "Hospitality Entrepreneurship (CAS.HOSPE)", math: ["MAT 155", "MAT 103", "MAT 120", "MAT 110"], note: "HOS 159 requires MAT; CUL 171 requires MAT 155." },
+            { name: "Hotel Operations (CAS.HOTEO)", math: ["MAT 103", "MAT 155", "MAT 120", "MAT 110"], note: "HOS 160 requires MAT." }
+        ],
+        none: [
+            { name: "Advanced Culinary Arts (CAS.CULIAA2)", math: ["NONE"] }, { name: "Baking and Pastry (CAS.BAKIP)", math: ["NONE"] },
+            { name: "Beverage Service Essentials (CAS.BEVESE)", math: ["NONE"] }, { name: "Cake Decorating (CAS.CAKED)", math: ["NONE"] },
+            { name: "Culinary Arts Cert (CAS.CUILIA)", math: ["NONE"] }, { name: "Event Management (CAS.EVENM)", math: ["NONE"] }
+        ]
+    },
+    "3": {
+        req: [
+            { name: "Civil Engineering Tech (AAS.CIVIET)", math: ["MAT 170"] },
+            { name: "Electronics Engineering Tech (AAS.ELECET)", math: ["MAT 170"] },
+            { name: "Electrical Line Worker (AAS.GENET.ELW)", math: ["ANY"] },
+            { name: "Electrician - Ind/Const (AAS.GENET.ECI)", math: ["MAT 170"] },
+            { name: "Eng. Design Graphics (AAS.GENET.EDG)", math: ["MAT 170"] },
+            { name: "Mechatronics (AAS.GENET.MECH)", math: ["MAT 170"] },
+            { name: "Horticulture Tech (AAS.HORTT)", math: ["ANY"] },
+            { name: "Mechanical Engineering Tech (AAS.MECHET)", math: ["MAT 170"] },
+            { name: "Eng. Transfer - Civil/Elec/Mech (Citadel)", math: ["MAT 140", "MAT 141", "MAT 240", "MAT 242"] },
+            { name: "Eng. Transfer - Computer (Citadel)", math: ["MAT 140", "MAT 141", "MAT 242"] },
+            { name: "Eng. Transfer - Construction (Citadel)", math: ["MAT 110", "MAT 111", "MAT 115", "MAT 140", "MAT 141"] },
+            { name: "Citadel Transfer Cert - Civil (CAS.CIVIETRC)", math: ["MAT 141", "MAT 240", "MAT 242"] },
+            { name: "Citadel Transfer Cert - Computer (CAS.COMPETRC)", math: ["MAT 242"] },
+            { name: "Citadel Transfer Cert - Construction (CAS.CONSET)", math: ["MAT 120", "MAT 141"] },
+            { name: "Citadel Transfer Cert - Elec/Mech (CAS.ELEC/MECH)", math: ["MAT 240", "MAT 242"] },
+            { name: "Eng. Assistant - Engineer Pathway (CAS.ENGIAEP)", math: ["MAT 110", "MAT 111", "MAT 115", "MAT 140"] },
+            { name: "Eng. Assistant - Technician Pathway (CAS.ENGIATP)", math: ["MAT 170"] },
+            { name: "Surveying Certificate (CAS.SURV)", math: ["MAT 170"] },
+            { name: "Adv. Automation - Mechatronics (CAS.AUTOMA)", math: ["MAT 170", "MAT 110"], note: "EET-113 Gate." },
+            { name: "Architectural Drafting (CAS.ARCHD)", math: ["MAT 155", "MAT 170"], note: "EGT-151 Gate." },
+            { name: "Civil Drafting (CAS.CIVID)", math: ["MAT 170", "MAT 155"], note: "CET-204/EGT-151 Gates." },
+            { name: "CAD I & II Certs", math: ["MAT 155", "MAT 170"], note: "EGT-151 Gate." },
+            { name: "Electrical Drafting (CAS.ELECD)", math: ["MAT 170", "MAT 110", "MAT 155"], note: "EET-113/EGT-151 Gates." },
+            { name: "Electrician - Industrial (CAS.ELECI)", math: ["MAT 170"], note: "EEM-113 Gate." },
+            { name: "Mechanical Drafting (CAS.MECHD)", math: ["MAT 170", "MAT 155"], note: "EGR 170/EGT-151 Gates." }
+        ],
+        none: [
+            { name: "Arboriculture Management (CAS.ARBOM)", math: ["NONE"] }, { name: "Athletic Field Maint (CAS.ATHLFM)", math: ["NONE"] },
+            { name: "Construction Mgmt (CAS.CONSM)", math: ["NONE"] }, { name: "Edible Crops (CAS.EDIBC)", math: ["NONE"] },
+            { name: "Electrical Line Worker Certs", math: ["NONE"] }, { name: "Electrician - Construction (CAS.ELECC)", math: ["NONE"] },
+            { name: "Landscape Design / Mgmt Certs", math: ["NONE"] }, { name: "Sustainable Agriculture (CAS.SUSTA)", math: ["NONE"] },
+            { name: "Sustainable Horticulture (CAS.SUSTHL)", math: ["NONE"] }
+        ]
+    },
+    "4": {
+        req: [
+            { name: "Commercial Graphics AAS (All Tracks)", math: ["ANY"] },
+            { name: "Media Arts Production AAS (All Tracks)", math: ["ANY"] }
+        ],
+        none: [
+            { name: "Art Foundations (CAS.ARTF)", math: ["NONE"] }, { name: "Basic Digital Prod (CAS.DIGIPB)", math: ["NONE"] },
+            { name: "Cinematography (CAS.CINE)", math: ["NONE"] }, { name: "Computer Animation (CAS.COMPA)", math: ["NONE"] },
+            { name: "Computer Graphics (CAS.COMPG)", math: ["NONE"] }, { name: "Design Basics (CAS.DESIB)", math: ["NONE"] },
+            { name: "Digital Media Software (CAS.DIGIMS)", math: ["NONE"] }, { name: "Digital Photography (CAS.DIGIP)", math: ["NONE"] },
+            { name: "Film Production (CAS.FILMP)", math: ["NONE"] }, { name: "Illustration (CAS.ILLU)", math: ["NONE"] },
+            { name: "Multimedia Design (CAS.MULTD)", math: ["NONE"] }, { name: "Online Media Prod (CAS.ONLIMP)", math: ["NONE"] },
+            { name: "Photography (CAS.PHOT)", math: ["NONE"] }, { name: "Radio Production (CAS.RADIP)", math: ["NONE"] },
+            { name: "Social Media Design (CAS.SOCIMD)", math: ["NONE"] }, { name: "Storytelling (CAS.STORS)", math: ["NONE"] },
+            { name: "Website Design (CAS.WEBSD)", math: ["NONE"] }
+        ]
+    },
+    "5": {
+        req: [
+            { name: "Dental Hygiene (AAS.DENTH)", math: ["MAT 120", "MAT 110"] },
+            { name: "Expanded Duty Dental Asst (AAS.GENET.EDDA)", math: ["MAT 120", "MAT 110"], note: "ECO 210 Gate." },
+            { name: "Medical Assisting (AAS.GENET.MED)", math: ["MAT 155", "MAT 120"] },
+            { name: "Health Info Mgmt (AAS.HEALIM)", math: ["MAT 120"] },
+            { name: "Medical Laboratory Tech (AAS.MEDILT)", math: ["MAT 110"] },
+            { name: "Occupational Therapy Asst (AAS.OCCUTA)", math: ["MAT 120"] },
+            { name: "Physical Therapist Asst (AAS.PHYSTA)", math: ["MAT 120", "MAT 110"] },
+            { name: "Radiologic Technology (AAS.RADIT)", math: ["MAT 110"] },
+            { name: "Surgical Technology (AAS.SURGT)", math: ["MAT 120"] },
+            { name: "Veterinary Technology (AAS.VETET)", math: ["MAT 155", "MAT 120"] },
+            { name: "EDDA Diploma (DAS.EXPADDA)", math: ["ANY"] },
+            { name: "Medical Assisting Diploma (DAS.MEDIA)", math: ["MAT 155", "MAT 120"] },
+            { name: "Health Science Prep (CAS.HEALSP)", math: ["MAT 110", "MAT 120", "MAT 155"], note: "Select path for MAT req." }
+        ],
+        none: [{ name: "Respiratory Care (AAS.RESPC)", math: ["NONE"] }]
+    },
+    "6": {
+        req: [
+            { name: "Early Care and Ed AAS (All Tracks)", math: ["ANY"] },
+            { name: "Human Services (AAS.HUMAS)", math: ["ANY"] },
+            { name: "Associate in Arts (AA.ARTS)", math: ["ANY"], note: "Check transfer school." },
+            { name: "Intro Univ Studies (CA.UNIVSI)", math: ["MAT 120"] },
+            { name: "Univ Studies Cert (CA.UNIV)", math: ["MAT 120", "MAT 110"] }
+        ],
+        none: [
+            { name: "ASL Cert (CAS.AMERSL)", math: ["NONE"] }, { name: "Child Care Mgmt (CAS.CHILCM)", math: ["NONE"] },
+            { name: "Early Childhood Dev (CAS.EARLCD)", math: ["NONE"] }, { name: "Infant/Toddler Dev (CAS.INFATD)", math: ["NONE"] },
+            { name: "Special Education (CAS.SPECE)", math: ["NONE"] }
+        ]
+    },
+    "7": {
+        req: [
+            { name: "Criminal Justice (AAS.CRIMJ)", math: ["ANY"] },
+            { name: "Homeland Security Mgmt (AAS.HOMESM)", math: ["ANY"] },
+            { name: "Paralegal (AAS.PARA)", math: ["MAT 155", "MAT 120", "MAT 110"] }
+        ],
+        none: [
+            { name: "Emergency Medical Tech (AAS.EMERMT)", math: ["NONE"] }, { name: "Adv EMT Cert (CAS.EMERMTI)", math: ["NONE"] },
+            { name: "Paralegal Cert (CAS.PARA)", math: ["NONE"] }, { name: "Paramedic Cert (CAS.EMERMTP)", math: ["NONE"] }
+        ]
+    },
+    "8": {
+        req: [
+            { name: "Aircraft Maintenance (AAS.AIRCMT)", math: ["ANY"] },
+            { name: "Gen Tech ACR / Auto / IndMaint AAS", math: ["ANY"] },
+            { name: "Gen Tech Marine Engineering (AAS.GENET.MAENG)", math: ["MAT 170"] },
+            { name: "Technology Core (CAS.TECHC)", math: ["MAT 170"] },
+            { name: "3D Printing (CAS.PRIN3D)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "CPT 114 Gate." },
+            { name: "Adv ACR Mechanics (CAS.AIRCRMA)", math: ["MAT 155", "MAT 120", "MAT 110"], note: "CPT 174 Gate." },
+            { name: "Avionics Maintenance (CAS.AVIOMT)", math: ["MAT 155"], note: "AVT 101 Gate." }
+        ],
+        none: [
+            { name: "CNC / Welding / CDL / Auto Certs", math: ["NONE"] },
+            { name: "Aircraft Airframe/General/Powerplant Certs", math: ["NONE"] }
+        ]
+    },
+    "9": {
+        req: [
+            { name: "Nursing ADN / LPN to ADN", math: ["MAT 120", "MAT 110"] },
+            { name: "Practical Nursing Diploma (DAS.PRACN)", math: ["ANY"] },
+            { name: "Pre-Nursing Cert (CAS.PREN)", math: ["MAT 120", "MAT 110"] }
+        ],
+        none: []
+    },
+    "10": {
+        req: [
+            { name: "Associate in Science (AS.SCIENCE)", math: ["MAT 103", "MAT 123", "MAT 155", "MAT 120", "MAT 170", "MAT 110", "MAT 115"], note: "+17 hrs Math/Science req." },
+            { name: "AS - Nursing Prep", math: ["MAT 120", "MAT 110"], note: "+17 hrs Math/Science req." }
+        ],
+        none: []
+    }
+};
+
+function loadDegrees() {
+    const div = document.getElementById('divisionSelect').value;
+    const degSelect = document.getElementById('degreeSelect');
+    degSelect.innerHTML = '<option value="">-- Choose Program --</option>';
+    document.getElementById('step3').classList.remove('active');
+    document.getElementById('result').style.display = "none";
+    if(!div || !db[div]) return;
+
+    let reqGroup = document.createElement('optgroup');
+    reqGroup.label = "Programs with Math/Prereq Needs";
+    db[div].req.forEach((p, i) => {
+        let opt = document.createElement('option');
+        opt.value = `req-${i}`; opt.textContent = p.name;
+        reqGroup.appendChild(opt);
+    });
+    degSelect.appendChild(reqGroup);
+
+    if (db[div].none && db[div].none.length > 0) {
+        let noneGroup = document.createElement('optgroup');
+        noneGroup.label = "No Math Requirements";
+        db[div].none.forEach((p, i) => {
+            let opt = document.createElement('option');
+            opt.value = `none-${i}`; opt.textContent = p.name;
+            noneGroup.appendChild(opt);
+        });
+        degSelect.appendChild(noneGroup);
+    }
+    document.getElementById('step2').classList.add('active');
+}
+
+function showMathOptions() {
+    const div = document.getElementById('divisionSelect').value;
+    const degreeVal = document.getElementById('degreeSelect').value;
+    if (!degreeVal) return;
+    const val = degreeVal.split('-');
+    const prog = db[div][val[0]][val[1]];
+    const area = document.getElementById('mathChoiceArea');
+    const resultDiv = document.getElementById('result');
+    const noteArea = document.getElementById('prereqNote');
+    
+    resultDiv.style.display = "none";
+    document.getElementById('resetBtn').style.display = "block";
+
+    if (prog.math[0] === "NONE") {
+        area.innerHTML = ""; noteArea.style.display = "none";
+        resultDiv.className = "result-box tier1";
+        resultDiv.innerHTML = "<strong>Result:</strong> This program has no math requirements and no courses with math prerequisites.";
+        resultDiv.style.display = "block";
+    } else {
+        noteArea.innerHTML = prog.note || "";
+        noteArea.style.display = prog.note ? "block" : "none";
+        let html = "<p>Select a course for specific placement instructions:</p>";
+        const options = (prog.math[0] === "ANY") ? anyGenEdList : prog.math;
+        options.forEach(m => { 
+            html += `<button class="math-btn" onclick="runTierLogic('${m}')">${m}</button>`; 
+        });
+        area.innerHTML = html;
+        document.getElementById('step3').classList.add('active');
+    }
+}
+
+function runTierLogic(course) {
+    const res = document.getElementById('result');
+    res.style.display = "block";
+    let message = "";
+
+    if (course === "MAT 111") {
+        message = "<strong>Registration Requirement:</strong> Eligible for MAT 111 upon successful completion of MAT 110.";
+    } else if (course === "MAT 130") {
+        message = "<strong>Registration Requirement:</strong> Eligible for MAT 130 upon successful completion of MAT 110 or 111 or 115.";
+    } else if (course === "MAT 140") {
+        message = "<strong>Registration Requirement:</strong> Eligible for MAT 140 upon successful completion of MAT 111 or 115.";
+    } else if (course === "MAT 141") {
+        message = "<strong>Registration Requirement:</strong> Eligible for MAT 141 upon successful completion of MAT 140.";
+    } else if (course === "MAT 240" || course === "MAT 242") {
+        message = `<strong>Registration Requirement:</strong> Eligible for ${course} upon successful completion of MAT 141.`;
+    }
+    else if (course === "MAT 120" || course === "MAT 170") {
+        let coreq = (course === "MAT 170") ? "MAT 011" : "MAT 012";
+        message = `Review the <strong>STAC Screen</strong>:<br><br>1. If student has <strong>MAT 011/012</strong> or <strong>MAT 033</strong> (SC or NC Equivalency), they are eligible.<br><br>2. If not, enroll in <strong>${coreq}</strong> and ${course} will auto-enroll.`;
+    } else if (course === "MAT 110" || course === "MAT 115") {
+        let coreq = (course === "MAT 110") ? "MAT 019" : "MAT 020";
+        message = `Review the <strong>STAC Screen</strong>:<br><br>1. If student has <strong>MAT 019/020</strong> or <strong>MAT 102</strong> with a <strong>C or better grade or NC Equivalency</strong>, they are eligible.<br><br>2. If not, enroll in <strong>${coreq}</strong> and ${course} will auto-enroll.`;
+    } else {
+        message = "This choice has no co-requisite helper classes. It is the <strong>First Choice</strong> for enrollment.";
+    }
+    res.className = (message.includes("First Choice")) ? "result-box tier1" : "result-box tier23";
+    res.innerHTML = message;
+    res.scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
