@@ -27,7 +27,7 @@
 
 <main class="container" role="main">
     <h1 id="main-heading">TTC Math Advising Tool</h1>
-    <p class="no-print">Official Guide for Math Course Placement and Registration.</p>
+    <p class="no-print">Official Guide for Math Program Placement and Registration.</p>
     
     <section id="step1" class="step active no-print">
         <label for="divisionSelect"><strong>1. Select Academic Division</strong></label>
@@ -301,10 +301,10 @@ function runTierLogic(course) {
     else if (course === "MAT 240" || course === "MAT 242") { message = `<strong>Prereq:</strong> Eligible for ${course} with MAT 141 completion.`; }
     else if (course === "MAT 120" || course === "MAT 170") {
         let coreq = (course === "MAT 170") ? "MAT 011" : "MAT 012";
-        message = `Check <strong>STAC Screen</strong>:<br>1. Eligible if student has <strong>MAT 011/012</strong> or <strong>MAT 033</strong> (SC/NC Equiv).<br>2. If not, enroll in <strong>${coreq}</strong> (auto-enrolls ${course}).`;
+        message = `<strong>Based on a review of the student’s academic record using multiple measures</strong>:<br>1. Eligible if student has <strong>MAT 011/012</strong> or <strong>MAT 033</strong> (SC/NC Equiv).<br>2. If not, enroll in <strong>${coreq}</strong> (auto-enrolls ${course}).`;
     } else if (course === "MAT 110" || course === "MAT 115") {
         let coreq = (course === "MAT 110") ? "MAT 019" : "MAT 020";
-        message = `Check <strong>STAC Screen</strong>:<br>1. Eligible if student has <strong>MAT 019/020</strong> or <strong>MAT 102</strong> with a <strong>C or better grade or NC Equivalency</strong>.<br>2. If not, enroll in <strong>${coreq}</strong> (auto-enrolls ${course}).`;
+        message = `<strong>Based on a review of the student’s academic record using multiple measures</strong>:<br>1. Eligible if student has <strong>MAT 019/020</strong> or <strong>MAT 102</strong> with a <strong>C or better grade or NC Equivalency</strong>.<br>2. If not, enroll in <strong>${coreq}</strong> (auto-enrolls ${course}).`;
     } else { message = "No co-requisite classes needed. <strong>First Choice</strong> for enrollment."; }
     res.className = (message.includes("First Choice")) ? "result-box tier1" : "result-box tier23";
     res.innerHTML = message; res.scrollIntoView({ behavior: 'smooth' });
